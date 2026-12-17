@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+COLLECTOR_BINARY="${ROOT_DIR}/target/release/sm-cyber-sentinel"
 
 if [[ "$(id -u)" -eq 0 ]]; then
     SUDO=()
@@ -11,6 +12,17 @@ else
         exit 1
     }
     SUDO=(sudo -A)
+fi
+
+if [[ ! -x "${COLLECTOR_BINARY}" ]]; then
+    echo "Collector binary not found. Building release binary..."
+    if [[ ! -x "${HOME}/.cargo/bin/cargo" ]]; then
+        echo "Rust/Cargo is required. Run ./scripts/install-dependencies.sh first." >&2
+        exit 1
+    fi
+    source "${HOME}/.cargo/env"
+    cd "${ROOT_DIR}"
+    cargo build --release
 fi
 
 if ! getent passwd sentinel >/dev/null; then
@@ -25,7 +37,7 @@ fi
     /var/log/sm-cyber-sentinel
 
 "${SUDO[@]}" install -m 0755 \
-    "${ROOT_DIR}/target/release/sm-cyber-sentinel" \
+    "${COLLECTOR_BINARY}" \
     /usr/local/bin/sm-cyber-sentinel
 
 "${SUDO[@]}" cp -a "${ROOT_DIR}/dashboard/." \
