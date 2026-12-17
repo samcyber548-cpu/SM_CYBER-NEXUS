@@ -47,6 +47,14 @@ TELEGRAM_ADMIN_IDS=123456789,987654321
 
 ## Collector configuration
 
+Run the one-command configuration helper:
+
+```bash
+./scripts/configure-sentinel.sh
+```
+
+It writes local secret files with mode `0600`.
+
 ```env
 MONITOR_INTERVAL_SECONDS=60
 CPU_ALERT_PERCENT=85

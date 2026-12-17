@@ -34,20 +34,11 @@ fi
 
 for file in telegram-bot.env telegram-host.env sentinel.env dashboard.env; do
     if [[ ! -f "/opt/sm-cyber-sentinel/config/${file}" ]]; then
-        case "${file}" in
-            telegram-bot.env)
-                source="${ROOT_DIR}/config/telegram-bot.env"
-                ;;
-            telegram-host.env)
-                source="${ROOT_DIR}/config/telegram-host.env"
-                ;;
-            sentinel.env)
-                source="${ROOT_DIR}/config/sentinel.env"
-                ;;
-            dashboard.env)
-                source="${ROOT_DIR}/config/dashboard.env"
-                ;;
-        esac
+        source="${ROOT_DIR}/config/${file}"
+        if [[ ! -f "${source}" ]]; then
+            echo "Missing ${source}. Run ./scripts/configure-sentinel.sh first." >&2
+            exit 1
+        fi
         "${SUDO[@]}" install -m 0640 -o sentinel -g sentinel \
             "${source}" "/opt/sm-cyber-sentinel/config/${file}"
     fi

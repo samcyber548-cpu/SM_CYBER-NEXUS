@@ -134,13 +134,31 @@ berjalan terpisah pada Node.js 20.9+ atau Node.js 24.
 
 ## Konfigurasi collector
 
-File konfigurasi siap digunakan sudah tersedia tanpa nama `.example`. Edit
-nilai placeholder pada:
+Gunakan satu perintah untuk mengisi seluruh konfigurasi:
+
+```bash
+chmod +x scripts/configure-sentinel.sh
+./scripts/configure-sentinel.sh
+```
+
+Script meminta bot token, Telegram chat/user ID, URL, dan password dashboard.
+Nilai secret ditulis ke file lokal yang diabaikan Git:
 
 - `config/telegram-bot.env`
 - `config/telegram-host.env`
 - `config/sentinel.env`
 - `config/dashboard.env`
+- `dashboard/.env.local`
+
+File secret dibuat dengan permission `0600`. Untuk otomatisasi, jalankan:
+
+```bash
+./scripts/configure-sentinel.sh --non-interactive
+```
+
+dengan environment variables `TELEGRAM_BOT_TOKEN`, `TELEGRAM_HOST_ID`,
+`TELEGRAM_ADMIN_IDS`, `DASHBOARD_ADMIN_PASSWORD`,
+`DASHBOARD_VIEWER_PASSWORD`, dan optional `DASHBOARD_SESSION_SECRET`.
 
 ### Bot credential
 
@@ -189,7 +207,7 @@ NGINX_LOG_PATH=/var/log/nginx/access.json
 TRUSTED_PROXY_CIDRS=173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22
 ```
 
-Untuk dashboard lokal, edit `dashboard/.env.local` yang sudah tersedia.
+Untuk dashboard lokal, `dashboard/.env.local` dibuat oleh script konfigurasi.
 
 ## Nginx JSON dan Cloudflare
 

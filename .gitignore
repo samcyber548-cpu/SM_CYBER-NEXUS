@@ -1,11 +1,6 @@
 /target/
 .env
 config/*.env
-!config/telegram-bot.env
-!config/telegram-host.env
-!config/sentinel.env
-!config/dashboard.env
+dashboard/.env.local
 dashboard/node_modules/
 dashboard/.next/
-dashboard/.env*
-!dashboard/.env.local
