@@ -61,6 +61,10 @@ require_value() {
     fi
 }
 
+normalize_secret() {
+    printf '%s' "$1" | tr -d '\r\n'
+}
+
 if [[ "${NON_INTERACTIVE}" == true ]]; then
     BOT_TOKEN="${TELEGRAM_BOT_TOKEN:-}"
     HOST_ID="${TELEGRAM_HOST_ID:-}"
@@ -90,13 +94,19 @@ else
     SESSION_SECRET="$(prompt_secret "Dashboard session secret (leave blank to generate)")"
 fi
 
+BOT_TOKEN="$(normalize_secret "${BOT_TOKEN}")"
+SESSION_SECRET="$(normalize_secret "${SESSION_SECRET}")"
+
 require_value "TELEGRAM_BOT_TOKEN" "${BOT_TOKEN}"
 require_value "TELEGRAM_HOST_ID" "${HOST_ID}"
 require_value "TELEGRAM_ADMIN_IDS" "${ADMIN_IDS}"
 require_value "DASHBOARD_ADMIN_PASSWORD" "${ADMIN_PASSWORD}"
 require_value "DASHBOARD_VIEWER_PASSWORD" "${VIEWER_PASSWORD}"
 
-if [[ ! "${BOT_TOKEN}" =~ ^[0-9]+:[A-Za-z0-9_-]{20,}$ ]]; then
+TOKEN_PART="${BOT_TOKEN#*:}"
+if [[ ! "${BOT_TOKEN}" =~ ^[0-9]+:[A-Za-z0-9_-]+$ ]] ||
+    [[ "${TOKEN_PART}" == "${BOT_TOKEN}" ]] ||
+    [[ "${#TOKEN_PART}" -lt 20 ]]; then
     echo "TELEGRAM_BOT_TOKEN format is invalid." >&2
     exit 1
 fi
