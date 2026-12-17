@@ -34,8 +34,8 @@ export function Sidebar({ role }: { role: Role }) {
       <div className="brand">
         <span className="brand-mark">SC</span>
         <span>
-          <strong>SM_CYBER</strong>
-          <small>SENTINEL</small>
+          <strong>SMCYBER</strong>
+          <small>AI CONTROL CENTER</small>
         </span>
       </div>
       <div className="sidebar-label">Operations</div>

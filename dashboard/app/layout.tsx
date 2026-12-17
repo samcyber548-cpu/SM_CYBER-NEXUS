@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SM_CYBER SENTINEL",
+  title: "SMCYBER AI",
   description: "Central monitoring and security dashboard",
 };
 

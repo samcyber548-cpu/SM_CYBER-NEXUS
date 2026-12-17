@@ -34,7 +34,7 @@ export default async function LoginPage({
         <div className="brand-mark large">SC</div>
         <div>
           <div className="eyebrow">Security operations</div>
-          <h1>SM_CYBER SENTINEL</h1>
+          <h1>SMCYBER AI</h1>
           <p>
             Central monitoring, security events, and operational visibility
             for your VPS and application ecosystem.

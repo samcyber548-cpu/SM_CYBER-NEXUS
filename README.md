@@ -1,6 +1,6 @@
-# SM_CYBER-NEXUS / SM_CYBER SENTINEL
+# SM_CYBER-NEXUS / SMCYBER AI
 
-SM_CYBER SENTINEL adalah proyek monitoring VPS, website, API, AI, dan
+SMCYBER AI adalah proyek monitoring VPS, website, API, AI, dan
 Telegram berbasis Rust. Dashboard Next.js disediakan sebagai antarmuka
 operasional, sementara collector Rust tetap independen dari website utama.
 
@@ -59,15 +59,17 @@ SSH / Journald / AuditD / Nginx / API / AI / VPS
 ├── REQUIREMENTS.md
 ├── BACKLOG.md
 ├── requirements.txt
-├── .env.example
 ├── scripts/
-│   └── install-dependencies.sh
+│   ├── install-dependencies.sh
+│   └── deploy-sentinel.sh
 ├── config/
-│   ├── telegram-bot.env.example
-│   ├── telegram-host.env.example
-│   ├── sentinel.env.example
-│   ├── nginx-sentinel.conf.example
-│   └── logrotate-sentinel.conf.example
+│   ├── telegram-bot.env
+│   ├── telegram-host.env
+│   ├── sentinel.env
+│   ├── dashboard.env
+│   ├── nginx-sentinel.conf
+│   ├── nginx-dashboard.conf
+│   └── logrotate-sentinel.conf
 ├── migrations/
 │   └── 001_events.sql
 ├── src/
@@ -87,7 +89,8 @@ SSH / Journald / AuditD / Nginx / API / AI / VPS
 │   ├── components/
 │   └── lib/
 └── systemd/
-    └── sm-cyber-sentinel.service
+    ├── sm-cyber-sentinel.service
+    └── sm-cyber-dashboard.service
 ```
 
 ## Persyaratan
@@ -127,13 +130,13 @@ berjalan terpisah pada Node.js 20.9+ atau Node.js 24.
 
 ## Konfigurasi collector
 
-Salin file contoh:
+File konfigurasi siap digunakan sudah tersedia tanpa nama `.example`. Edit
+nilai placeholder pada:
 
-```bash
-cp config/telegram-bot.env.example config/telegram-bot.env
-cp config/telegram-host.env.example config/telegram-host.env
-cp config/sentinel.env.example config/sentinel.env
-```
+- `config/telegram-bot.env`
+- `config/telegram-host.env`
+- `config/sentinel.env`
+- `config/dashboard.env`
 
 ### Bot credential
 
@@ -162,6 +165,8 @@ MONITOR_INTERVAL_SECONDS=60
 CPU_ALERT_PERCENT=85
 RAM_ALERT_PERCENT=90
 DISK_ALERT_PERCENT=90
+BRAND_NAME=SMCYBER AI
+DASHBOARD_URL=https://dashboard.smcyber.my.id
 
 EVENT_STORAGE=jsonl
 EVENT_LOG_PATH=/var/log/sm-cyber-sentinel/events.jsonl
@@ -180,13 +185,12 @@ NGINX_LOG_PATH=/var/log/nginx/access.json
 TRUSTED_PROXY_CIDRS=173.245.48.0/20,103.21.244.0/22,103.22.200.0/22,103.31.4.0/22
 ```
 
-Untuk pengembangan lokal, `.env.example` dapat digunakan sebagai konfigurasi
-gabungan.
+Untuk dashboard lokal, edit `dashboard/.env.local` yang sudah tersedia.
 
 ## Nginx JSON dan Cloudflare
 
-Gunakan [config/nginx-sentinel.conf.example](config/nginx-sentinel.conf.example)
-sebagai contoh. Log harus berisi `remote_addr`, `cf_connecting_ip`,
+Gunakan [config/nginx-sentinel.conf](config/nginx-sentinel.conf). Log harus
+berisi `remote_addr`, `cf_connecting_ip`,
 `request_method`, `request_uri`, `status`, `http_user_agent`,
 `http_referer`, `request_time`, dan `time_iso8601`.
 
@@ -227,7 +231,7 @@ DATABASE_URL=postgres://sentinel:change-me@127.0.0.1:5432/sentinel
 
 Collector akan menjalankan migration `migrations/001_events.sql` saat startup.
 
-## Menjalankan collector
+## Menjalankan collector dan dashboard bersama
 
 Lokal:
 
@@ -235,27 +239,27 @@ Lokal:
 cargo run --release
 ```
 
-Sebagai layanan:
+Pemasangan penuh melalui satu script:
 
 ```bash
-sudo useradd --system --home /opt/sm-cyber-sentinel --shell /usr/sbin/nologin sentinel
-sudo mkdir -p /opt/sm-cyber-sentinel/config
-sudo install -m 0755 target/release/sm-cyber-sentinel /usr/local/bin/sm-cyber-sentinel
-sudo install -m 0640 config/telegram-bot.env /opt/sm-cyber-sentinel/config/
-sudo install -m 0640 config/telegram-host.env /opt/sm-cyber-sentinel/config/
-sudo install -m 0640 config/sentinel.env /opt/sm-cyber-sentinel/config/
-sudo chown -R sentinel:sentinel /opt/sm-cyber-sentinel
-sudo install -m 0644 systemd/sm-cyber-sentinel.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now sm-cyber-sentinel
+chmod +x scripts/deploy-sentinel.sh
+./scripts/deploy-sentinel.sh
 ```
+
+Script membuat akun `sentinel`, memasang binary collector dan dashboard,
+menyalin konfigurasi, lalu mengaktifkan kedua unit `systemd`.
 
 Periksa:
 
 ```bash
 sudo systemctl status sm-cyber-sentinel
+sudo systemctl status sm-cyber-dashboard
 sudo journalctl -u sm-cyber-sentinel -f
 ```
+
+Memulai `sm-cyber-sentinel` juga memulai `sm-cyber-dashboard` melalui
+`Wants=sm-cyber-dashboard.service`. Dashboard tetap berjalan ketika SSH
+diputus dan direstart otomatis oleh `systemd`.
 
 ## Dashboard Next.js
 
@@ -264,7 +268,7 @@ dashboard membaca JSONL dari `EVENT_LOG_PATH`.
 
 ```bash
 cd dashboard
-cp .env.example .env.local
+nano .env.local
 npm install
 npm run dev
 ```
@@ -298,6 +302,25 @@ API `/api/events`, dan menu:
 17. Backup Center
 18. User Management
 19. Settings
+
+## Menu Telegram dan dashboard
+
+Kirim `/menu`, `/start`, atau `/help` untuk membuka control center Telegram.
+Menu inline tersedia untuk:
+
+- Open Dashboard
+- AI Health
+- API Health
+- Server Status
+- Full Report
+- Recent Events
+- Security
+- Website
+- Database
+
+Kirim `/dashboard` untuk membuka menu dashboard khusus. `DASHBOARD_URL`
+harus menggunakan HTTPS agar tombol Telegram Web App dapat dibuka. Untuk
+domain dashboard, set domain bot melalui BotFather dengan `/setdomain`.
 
 ## Backup, upgrade, dan uninstall
 

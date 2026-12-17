@@ -1,4 +1,4 @@
-# SM_CYBER SENTINEL - Requirements
+# SMCYBER AI - Requirements
 
 ## Sistem operasi
 
@@ -94,7 +94,7 @@ Database harus memiliki hak `CREATE TABLE`, `CREATE INDEX`, dan
 
 ## Nginx JSON log
 
-Gunakan `config/nginx-sentinel.conf.example`. Format log minimum:
+Gunakan `config/nginx-sentinel.conf`. Format log minimum:
 
 ```json
 {
@@ -168,7 +168,7 @@ tersebut sebelum menjalankan verifikasi.
 
 ```bash
 cd dashboard
-cp .env.example .env.local
+edit dashboard/.env.local
 npm install
 npm run build
 npm run start

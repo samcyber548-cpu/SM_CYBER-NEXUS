@@ -1,8 +1,9 @@
 [Unit]
-Description=SM_CYBER SENTINEL VPS monitoring collector
+Description=SMCYBER AI VPS monitoring collector
 Documentation=https://github.com/samcyber548-cpu/SM_CYBER-NEXUS
-After=network-online.target
+After=network-online.target sm-cyber-dashboard.service
 Wants=network-online.target
+Wants=sm-cyber-dashboard.service
 
 [Service]
 Type=simple

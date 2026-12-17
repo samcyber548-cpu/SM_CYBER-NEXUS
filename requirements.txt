@@ -1,4 +1,4 @@
-# SM_CYBER SENTINEL system dependencies
+# SMCYBER AI system dependencies
 # Installed by scripts/install-dependencies.sh with apt-get.
 
 # Build tools

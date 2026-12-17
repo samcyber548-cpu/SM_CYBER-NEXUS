@@ -23,7 +23,7 @@ export function DashboardShell({
       <section className="dashboard-main">
         <header className="topbar">
           <div>
-            <div className="eyebrow">SM_CYBER SENTINEL</div>
+            <div className="eyebrow">SMCYBER AI</div>
             <h1>{title}</h1>
             {description ? <p>{description}</p> : null}
           </div>

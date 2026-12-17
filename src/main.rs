@@ -42,7 +42,10 @@ async fn main() -> Result<()> {
         .await?;
     let mut telegram = Telegram::new(config.bot.clone(), config.host.clone());
     telegram
-        .send("SM_CYBER SENTINEL\n\nCollector started.\nType /help.")
+        .send(&format!(
+            "{}\n\nCollector started.\nType /help.",
+            config.brand_name
+        ))
         .await?;
 
     let mut monitor_interval = interval(Duration::from_secs(config.monitor_interval_seconds));
@@ -51,7 +54,7 @@ async fn main() -> Result<()> {
     loop {
         tokio::select! {
             _ = tokio::signal::ctrl_c() => {
-                telegram.send("SM_CYBER SENTINEL\n\nCollector stopped.").await?;
+                telegram.send(&format!("{}\n\nCollector stopped.", config.brand_name)).await?;
                 break;
             }
             command = telegram.next_command() => {
@@ -59,7 +62,7 @@ async fn main() -> Result<()> {
                     Ok(Some(command)) => handle_command(&mut telegram, &config, &event_store, command).await?,
                     Ok(None) => {}
                     Err(error) => {
-                        telegram.send(&format!("SM_CYBER SENTINEL\n\nTelegram polling error:\n{error}")).await?;
+                        telegram.send(&format!("{}\n\nTelegram polling error:\n{error}", config.brand_name)).await?;
                     }
                 }
             }
@@ -90,7 +93,10 @@ async fn handle_command(
             ))
             .await?;
         return telegram
-            .send("SM_CYBER SENTINEL\n\nUnauthorized Telegram user.")
+            .send(&format!(
+                "{}\n\nUnauthorized Telegram user.",
+                config.brand_name
+            ))
             .await;
     }
 
@@ -109,25 +115,38 @@ async fn handle_command(
         ))
         .await?;
     let response = match command {
-        "/start" | "/help" => help_text(),
+        "/start" | "/help" | "/menu" => {
+            telegram.send(&help_text(&config.brand_name)).await?;
+            telegram
+                .send_main_menu(config.dashboard_url.as_deref(), &config.brand_name)
+                .await?;
+            return Ok(());
+        }
+        "/dashboard" => {
+            telegram
+                .send_dashboard_menu(config.dashboard_url.as_deref(), &config.brand_name)
+                .await?;
+            return Ok(());
+        }
         "/status" | "/server" | "/cpu" | "/ram" | "/disk" | "/network" | "/process"
         | "/services" | "/uptime" => {
             let snapshot = monitor::collect().await?;
-            format::format_snapshot(&snapshot)
+            format::format_snapshot(&snapshot, &config.brand_name)
         }
         "/alerts" => {
             let snapshot = monitor::collect().await?;
             let alerts = snapshot.alert_summary(&config.alerts);
             if alerts.is_empty() {
-                "SM_CYBER SENTINEL\n\nNo active resource alerts.".to_string()
+                format!("{}\n\nNo active resource alerts.", config.brand_name)
             } else {
-                format::format_alerts(&alerts)
+                format::format_alerts(&alerts, &config.brand_name)
             }
         }
         "/healthcheck" => {
             let snapshot = monitor::collect().await?;
             format!(
-                "SM_CYBER SENTINEL\n\nHEALTHCHECK: OK\nCPU: {:.1}%\nRAM: {:.1}%\nDISK: {:.1}%\nPROCESSES: {}",
+                "{}\n\nHEALTHCHECK: OK\nCPU: {:.1}%\nRAM: {:.1}%\nDISK: {:.1}%\nPROCESSES: {}",
+                config.brand_name,
                 snapshot.cpu_percent,
                 snapshot.ram_percent(),
                 snapshot.disk_percent(),
@@ -137,10 +156,11 @@ async fn handle_command(
         "/website" => {
             let probes = health::check_websites(&config.health).await;
             if probes.is_empty() {
-                "SM_CYBER SENTINEL\n\nNo WEBSITE_URLS configured.".to_string()
+                format!("{}\n\nNo WEBSITE_URLS configured.", config.brand_name)
             } else {
                 format!(
-                    "SM_CYBER SENTINEL\n\nWEBSITE HEALTH\n\n{}",
+                    "{}\n\nWEBSITE HEALTH\n\n{}",
+                    config.brand_name,
                     health::format_probes(&probes)
                 )
             }
@@ -151,38 +171,51 @@ async fn handle_command(
                 &config.health.trusted_proxy_cidrs,
             )?;
             format!(
-                "SM_CYBER SENTINEL\n\nWEBSITE TRAFFIC\n\n{}",
+                "{}\n\nWEBSITE TRAFFIC\n\n{}",
+                config.brand_name,
                 nginx::format_summary(&events)
             )
         }
         "/api" => match health::check_url("API", config.health.api_health_url.as_deref()).await {
             Some(probe) => format!(
-                "SM_CYBER SENTINEL\n\nAPI HEALTH\n\n{}",
+                "{}\n\nAPI HEALTH\n\n{}",
+                config.brand_name,
                 health::format_probes(&[probe])
             ),
-            None => "SM_CYBER SENTINEL\n\nAPI_HEALTH_URL is not configured.".to_string(),
+            None => format!("{}\n\nAPI_HEALTH_URL is not configured.", config.brand_name),
         },
-        "/ai" => match health::check_url("AI", config.health.ai_health_url.as_deref()).await {
-            Some(probe) => format!(
-                "SM_CYBER SENTINEL\n\nAI HEALTH\n\n{}",
-                health::format_probes(&[probe])
-            ),
-            None => "SM_CYBER SENTINEL\n\nAI_HEALTH_URL is not configured.".to_string(),
-        },
+        "/ai" => {
+            let response =
+                match health::check_url("AI", config.health.ai_health_url.as_deref()).await {
+                    Some(probe) => format!(
+                        "{}\n\nAI HEALTH\n\n{}",
+                        config.brand_name,
+                        health::format_probes(&[probe])
+                    ),
+                    None => format!("{}\n\nAI_HEALTH_URL is not configured.", config.brand_name),
+                };
+            telegram.send(&response).await?;
+            telegram
+                .send_ai_menu(config.dashboard_url.as_deref(), &config.brand_name)
+                .await?;
+            return Ok(());
+        }
         "/database" => {
             let probe = health::check_database(&config.health).await;
             format!(
-                "SM_CYBER SENTINEL\n\nDATABASE HEALTH\n\n{}",
+                "{}\n\nDATABASE HEALTH\n\n{}",
+                config.brand_name,
                 health::format_probes(&[probe])
             )
         }
         "/events" => {
             let events = event_store.recent(10).await?;
             if events.is_empty() {
-                "SM_CYBER SENTINEL\n\nNo events recorded.".to_string()
+                format!("{}\n\nNo events recorded.", config.brand_name)
             } else {
                 format!(
-                    "SM_CYBER SENTINEL\n\nRECENT EVENTS\n\n{}",
+                    "{}\n\nRECENT EVENTS\n\n{}",
+                    config.brand_name,
                     events
                         .iter()
                         .map(|event| format!(
@@ -213,7 +246,7 @@ async fn handle_command(
             probes.push(database);
             format!(
                 "{}\n\nHEALTH PROBES\n{}",
-                format::format_snapshot(&snapshot),
+                format::format_snapshot(&snapshot, &config.brand_name),
                 health::format_probes(&probes)
             )
         }
@@ -221,7 +254,8 @@ async fn handle_command(
             let snapshot = monitor::collect().await?;
             let alerts = snapshot.alert_summary(&config.alerts);
             format!(
-                "SM_CYBER SENTINEL\n\nSECURITY SUMMARY\n\nSERVICES\n{}\n\nRESOURCE ALERTS\n{}",
+                "{}\n\nSECURITY SUMMARY\n\nSERVICES\n{}\n\nRESOURCE ALERTS\n{}",
+                config.brand_name,
                 snapshot
                     .services
                     .iter()
@@ -238,14 +272,16 @@ async fn handle_command(
         "/ssh" => {
             let events = ssh::collect_journal().await?;
             format!(
-                "SM_CYBER SENTINEL\n\nSSH ACTIVITY\n\n{}",
+                "{}\n\nSSH ACTIVITY\n\n{}",
+                config.brand_name,
                 ssh::format_events(&events)
             )
         }
         "/audit" => {
             let events = audit::collect_journal().await?;
             format!(
-                "SM_CYBER SENTINEL\n\nSYSTEM AUDIT\n\n{}",
+                "{}\n\nSYSTEM AUDIT\n\n{}",
+                config.brand_name,
                 audit::format_events(&events)
             )
         }
@@ -270,14 +306,17 @@ async fn check_alerts(
                 &alerts.join("; "),
             ))
             .await?;
-        telegram.send(&format::format_alerts(&alerts)).await?;
+        telegram
+            .send(&format::format_alerts(&alerts, &config.brand_name))
+            .await?;
     }
 
     Ok(())
 }
 
-fn help_text() -> String {
-    "SM_CYBER SENTINEL\n\n\
+fn help_text(brand_name: &str) -> String {
+    format!(
+        "{brand_name}\n\n\
      /status - complete server snapshot\n\
      /server - server information\n\
      /cpu - CPU and load\n\
@@ -300,6 +339,9 @@ fn help_text() -> String {
      /uptime - server uptime\n\
      /alerts - active resource alerts\n\
      /healthcheck - collector health check\n\
+     /dashboard - open dashboard and monitoring actions\n\
+     /menu - full control center menu\n\
+     /dashboard - open dashboard options\n\
      /help - command list"
-        .to_string()
+    )
 }

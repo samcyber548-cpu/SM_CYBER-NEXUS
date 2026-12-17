@@ -1,0 +1,25 @@
+[Unit]
+Description=SMCYBER AI Next.js dashboard
+Documentation=https://github.com/samcyber548-cpu/SM_CYBER-NEXUS
+After=network-online.target
+Wants=network-online.target
+PartOf=sm-cyber-sentinel.service
+
+[Service]
+Type=simple
+User=sentinel
+Group=sentinel
+WorkingDirectory=/opt/sm-cyber-sentinel/dashboard
+Environment=NODE_ENV=production
+EnvironmentFile=/opt/sm-cyber-sentinel/config/dashboard.env
+ExecStart=/usr/bin/npm run start -- -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/sm-cyber-sentinel/dashboard
+
+[Install]
+WantedBy=multi-user.target

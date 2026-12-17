@@ -1,8 +1,8 @@
 use crate::monitor::Snapshot;
 
-pub fn format_snapshot(snapshot: &Snapshot) -> String {
+pub fn format_snapshot(snapshot: &Snapshot, brand_name: &str) -> String {
     format!(
-        "SM_CYBER SENTINEL\n\n\
+        "{brand_name}\n\n\
          CPU: {:.1}%\n\
          LOAD: {:.2} / {:.2} / {:.2}\n\
          RAM: {} / {} ({:.1}%)\n\
@@ -51,8 +51,8 @@ pub fn format_snapshot(snapshot: &Snapshot) -> String {
     )
 }
 
-pub fn format_alerts(alerts: &[String]) -> String {
-    format!("SM_CYBER SENTINEL\n\nWARNING\n\n{}", alerts.join("\n"))
+pub fn format_alerts(alerts: &[String], brand_name: &str) -> String {
+    format!("{brand_name}\n\nWARNING\n\n{}", alerts.join("\n"))
 }
 
 pub fn human_bytes(bytes: u64) -> String {

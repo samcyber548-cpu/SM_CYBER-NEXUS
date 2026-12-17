@@ -53,6 +53,8 @@ pub struct Config {
     pub retention_days: u64,
     pub health: HealthConfig,
     pub storage: EventStorageConfig,
+    pub dashboard_url: Option<String>,
+    pub brand_name: String,
 }
 
 impl Config {
@@ -130,6 +132,11 @@ impl Config {
                     .to_lowercase(),
                 database_url: env_optional("DATABASE_URL"),
             },
+            dashboard_url: env_optional("DASHBOARD_URL"),
+            brand_name: env::var("BRAND_NAME")
+                .unwrap_or_else(|_| "SMCYBER AI".to_string())
+                .trim()
+                .to_string(),
         };
         config.validate()?;
         Ok(config)
@@ -145,6 +152,9 @@ impl Config {
         if self.host.admin_ids.is_empty() {
             anyhow::bail!("TELEGRAM_ADMIN_IDS must contain at least one user ID");
         }
+        if self.brand_name.is_empty() {
+            anyhow::bail!("BRAND_NAME cannot be empty");
+        }
         if let Some(cidr) = self
             .health
             .trusted_proxy_cidrs
@@ -158,6 +168,11 @@ impl Config {
         }
         if self.storage.backend == "postgres" && self.storage.database_url.is_none() {
             anyhow::bail!("DATABASE_URL is required when EVENT_STORAGE=postgres");
+        }
+        if let Some(url) = &self.dashboard_url {
+            if !url.starts_with("https://") && !url.starts_with("http://127.0.0.1") {
+                anyhow::bail!("DASHBOARD_URL must use HTTPS or localhost HTTP");
+            }
         }
         for (name, value) in [
             ("CPU_ALERT_PERCENT", self.alerts.cpu_percent),
@@ -252,6 +267,8 @@ mod tests {
                 backend: "jsonl".to_string(),
                 database_url: None,
             },
+            dashboard_url: None,
+            brand_name: "SMCYBER AI".to_string(),
         };
         assert!(config.validate().is_err());
     }
