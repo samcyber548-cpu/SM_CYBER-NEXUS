@@ -113,6 +113,10 @@ Skrip menggunakan `sudo -A` bila sesi tidak berjalan sebagai root. File
 `requirements.txt` berisi paket apt inti, PostgreSQL, Nginx, auditd, Fail2ban,
 logrotate, Redis, dan cross compiler ARM64.
 
+Paket `npm` tidak dipasang melalui apt. Node.js 24 dari NodeSource sudah
+menyertakan npm, sehingga tidak terjadi konflik antara paket `nodejs` dan
+`npm` dari repository Ubuntu.
+
 ## Ringkasan dukungan mesin
 
 | Komponen | Dukungan | Status pengujian |

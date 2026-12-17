@@ -13,7 +13,6 @@ libssl-dev
 systemd
 jq
 nodejs
-npm
 
 # Database and website services
 postgresql
