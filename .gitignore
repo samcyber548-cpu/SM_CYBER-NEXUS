@@ -1,0 +1,8 @@
+/target/
+.env
+config/*.env
+!config/*.env.example
+dashboard/node_modules/
+dashboard/.next/
+dashboard/.env*
+!dashboard/.env.example

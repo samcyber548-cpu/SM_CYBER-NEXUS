@@ -1,0 +1,30 @@
+# SM_CYBER SENTINEL system dependencies
+# Installed by scripts/install-dependencies.sh with apt-get.
+
+# Build tools
+build-essential
+curl
+ca-certificates
+git
+pkg-config
+libssl-dev
+
+# Runtime and process management
+systemd
+jq
+nodejs
+npm
+
+# Database and website services
+postgresql
+postgresql-client
+nginx
+
+# Security and log management
+auditd
+fail2ban
+logrotate
+redis-server
+
+# ARM64 cross-build support
+gcc-aarch64-linux-gnu

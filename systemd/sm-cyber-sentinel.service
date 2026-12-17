@@ -1,0 +1,27 @@
+[Unit]
+Description=SM_CYBER SENTINEL VPS monitoring collector
+Documentation=https://github.com/samcyber548-cpu/SM_CYBER-NEXUS
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sentinel
+Group=sentinel
+WorkingDirectory=/opt/sm-cyber-sentinel
+EnvironmentFile=/opt/sm-cyber-sentinel/config/telegram-bot.env
+EnvironmentFile=/opt/sm-cyber-sentinel/config/telegram-host.env
+EnvironmentFile=/opt/sm-cyber-sentinel/config/sentinel.env
+ExecStart=/usr/local/bin/sm-cyber-sentinel
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/sm-cyber-sentinel
+ReadWritePaths=/var/log/sm-cyber-sentinel
+LogsDirectory=sm-cyber-sentinel
+
+[Install]
+WantedBy=multi-user.target
